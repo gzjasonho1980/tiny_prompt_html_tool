@@ -1,0 +1,1243 @@
+<!DOCTYPE html>  
+<html lang="zh-CN">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>本地翻译编辑器 Pro</title>  
+    <style>  
+        :root {  
+            --primary: #2c3e50;  
+            --accent: #3498db;  
+            --light: #ecf0f1;  
+            --danger: #e74c3c;  
+            --success: #27ae60;  
+            --warning: #f39c12;  
+            --remark-bg: #fffbf0;  
+            --remark-border: #ffeebb;  
+        }  
+  
+        body {  
+            font-family: 'Segoe UI', sans-serif;  
+            background-color: #f4f7f6;  
+            margin: 0; padding: 20px; color: #333;  
+            display: flex; flex-direction: column; align-items: center;  
+            height: 100vh; box-sizing: border-box;  
+        }  
+  
+        .app-container {  
+            width: 100%; max-width: 1100px;  
+            background: white; border-radius: 10px;  
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);  
+            display: flex; flex-direction: column;  
+            height: 90vh; overflow: hidden; position: relative;  
+        }  
+  
+        .toolbar {  
+            padding: 15px; background: var(--primary); color: white;  
+            display: flex; justify-content: space-between; align-items: center;  
+            flex-shrink: 0; gap: 10px;  
+        }  
+        .dir-status { font-size: 14px; display: flex; align-items: center; gap: 10px; flex:1; overflow: hidden; }  
+        #dirName { font-weight: bold; color: #ecf0f1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }  
+        .toolbar-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }  
+          
+        .btn-home { background: #8e44ad; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; }  
+        .btn-connect { background: var(--success); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 13px; }  
+        .btn-search-toggle { background: var(--accent); color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; }  
+  
+        .search-bar {  
+            padding: 10px 15px; background: #34495e; display: none;   
+            gap: 10px; align-items: center; flex-shrink: 0;  
+        }  
+        .search-bar.show { display: flex; }  
+        .search-bar input { flex: 1; padding: 8px; border: none; border-radius: 4px; outline: none; }  
+        .search-results-area {  
+            background: #fff; padding: 15px; overflow-y: auto; flex: 1;  
+            display: none; flex-direction: column; gap: 10px;  
+        }  
+        .search-results-area.show { display: flex; }  
+        .search-result-item {  
+            padding: 10px; border: 1px solid #eee; border-radius: 5px; cursor: pointer;  
+        }  
+        .search-result-item:hover { background: #f0f7ff; border-color: var(--accent); }  
+        .search-result-item .result-meta { font-size: 12px; color: #777; margin-bottom: 5px; }  
+        .search-result-item .result-cat { color: var(--accent); font-weight: bold; }  
+        .search-result-item .result-text { font-size: 14px; line-height: 1.5; }  
+        .search-result-item mark { background: #fff176; padding: 1px 3px; border-radius: 2px; }  
+  
+        .tabs-wrapper {  
+            display: flex; align-items: center; background: #e0e0e0; border-bottom: 1px solid #ccc;  
+            height: 45px; padding: 0 5px; gap: 5px; flex-shrink: 0;  
+        }  
+        .tabs-scroll-area {  
+            flex: 1; display: flex; align-items: flex-end;  
+            overflow-x: auto; scroll-behavior: smooth; height: 100%; gap: 2px;  
+            scrollbar-width: none;  
+        }  
+        .tabs-scroll-area::-webkit-scrollbar { display: none; }  
+        .tab {  
+            padding: 10px 20px; background: #dcdcdc; cursor: pointer;  
+            border-radius: 5px 5px 0 0; user-select: none; font-size: 14px; color: #555;   
+            white-space: nowrap; height: 100%; display: flex; align-items: center;  
+            box-sizing: border-box; margin-top: 5px;  
+        }  
+        .tab.active { background: white; color: var(--primary); font-weight: bold; border-top: 3px solid var(--accent); margin-top: 0; }  
+        .nav-btn {  
+            width: 30px; height: 30px; border: none; border-radius: 4px;  
+            background: #ccc; color: #555; cursor: pointer;   
+            display: flex; align-items: center; justify-content: center;  
+            flex-shrink: 0; font-weight: bold;  
+        }  
+        .nav-btn:hover { background: #bbb; color: #000; }  
+        .add-file-btn {  
+            width: 35px; height: 30px; border: none; border-radius: 4px;  
+            background: var(--primary); color: white; cursor: pointer;  
+            font-size: 20px; display: flex; align-items: center; justify-content: center;  
+            flex-shrink: 0; margin-left: 5px;  
+        }  
+  
+        .content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }  
+        .list-view { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }  
+  
+        .input-area {  
+            padding: 20px; background: var(--light); border-top: 1px solid #ddd;   
+            display: flex; gap: 10px; align-items: center; flex-shrink: 0;  
+        }  
+        input[type="text"], textarea {  
+            padding: 12px; border: 1px solid #ccc; border-radius: 4px; outline: none; font-family: inherit;  
+        }  
+        #mainInput { flex: 1; }  
+          
+        button {  
+            padding: 0 15px; height: 42px; border: none; border-radius: 4px; cursor: pointer;  
+            background: var(--accent); color: white; font-size: 14px; transition: 0.2s; white-space: nowrap;  
+        }  
+        button:hover { opacity: 0.9; }  
+  
+        .mode-switch {  
+            background: #607d8b; width: 100px; font-size: 13px; display: flex; align-items: center; justify-content: center;  
+        }  
+          
+        .btn-paste {  
+            background: #16a085; font-size: 13px; padding: 0 12px;  
+        }  
+  
+        .item-card {  
+            background: white; border: 1px solid #eee; border-radius: 6px;  
+            padding: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);  
+            display: flex; flex-direction: column; gap: 8px;  
+        }  
+        .card-main { display: flex; align-items: stretch; gap: 8px; }  
+        .col-remark {  
+            width: 120px; min-width: 80px;   
+            background: var(--remark-bg); border: 1px solid var(--remark-border);  
+            color: #8a6d3b; font-size: 13px; padding: 8px; border-radius: 4px;  
+            display: flex; align-items: center; cursor: pointer; word-break: break-all;  
+        }  
+        .col-remark:hover { background: #fff8e1; }  
+        .col-remark:empty::before { content: '备注...'; color: #e6dac1; }  
+        .col-text {  
+            flex: 1; display: flex; align-items: center; gap: 8px;  
+            background: #fdfdfd; border: 1px solid #eee; border-radius: 4px; padding: 5px;  
+        }  
+        .text-bubble {  
+            padding: 8px; border-radius: 4px; font-size: 15px; line-height: 1.4;  
+            word-break: break-all; cursor: pointer; flex: 1;  
+        }  
+        .text-bubble:hover { background-color: #f0f0f0; }  
+        .text-bubble.source { color: #333; font-weight: 500; }  
+        .text-bubble.target { color: #2c3e50; background: #e8f4fd; }  
+        .action-btn { background: transparent; color: #999; padding: 5px; font-size: 16px; border-radius: 4px; height: auto; }  
+        .action-btn:hover { background: #eee; color: #333; }  
+        .delete-btn { color: #ffccc7; align-self: center; margin-left: 5px; }  
+        .delete-btn:hover { color: var(--danger); background: transparent; }  
+          
+        .version-bar {  
+            display: flex; align-items: center; justify-content: center;  
+            background: #f9f9f9; padding: 4px; border-radius: 4px; font-size: 12px; color: #666;  
+            gap: 15px; margin-top: 0; border-top: 1px dashed #eee;  
+        }  
+        .ver-btn { background: transparent; color: var(--accent); padding: 0 5px; font-weight: bold; height: auto; }  
+        .ver-btn:disabled { color: #ccc; cursor: default; }  
+  
+        .translating { animation: pulse 1s infinite; }  
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }  
+  
+        .toast {  
+            position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);  
+            background: #333; color: white; padding: 10px 20px; border-radius: 20px;  
+            font-size: 14px; z-index: 300; opacity: 0; transition: opacity 0.3s;  
+            pointer-events: none; max-width: 80%; text-align: center;  
+        }  
+        .toast.show { opacity: 1; }  
+        .toast.error { background: var(--danger); }  
+        .toast.success { background: var(--success); }  
+        .toast.info { background: #16a085; }  
+  
+        .modal-overlay {  
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;  
+            background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 200;  
+        }  
+        .modal-overlay.show { display: flex; }  
+        .modal-box {  
+            background: white; padding: 25px; border-radius: 8px; width: 450px;  
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 10px;  
+        }  
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }  
+        .modal-header h3 { margin: 0; color: var(--primary); }  
+        .modal-toolbar { display: flex; gap: 10px; margin-bottom: 5px; }  
+        .btn-font { padding: 4px 10px; height: 28px; font-size: 12px; background: #95a5a6; }  
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; }  
+        .btn-cancel { background: #95a5a6; }  
+        .btn-new-ver { background: var(--success); }  
+        .btn-overwrite { background: var(--warning); }  
+        textarea.large-text { font-size: 24px; line-height: 1.4; }  
+          
+        .welcome-overlay {  
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;  
+            background: rgba(255,255,255,0.97); display: flex; flex-direction: column;  
+            justify-content: center; align-items: center; z-index: 100; padding: 20px;  
+            overflow-y: auto;  
+        }  
+        .welcome-overlay h2 { color: var(--primary); margin-bottom: 5px; }  
+        .welcome-overlay p { color: #666; margin-top: 0; }  
+          
+        .history-list {  
+            margin-top: 20px; width: 80%; max-width: 600px; max-height: 50vh;   
+            overflow-y: auto; background: #f9f9f9; border-radius: 8px; padding: 10px;  
+        }  
+        .history-list-title { font-size: 13px; color: #888; padding: 5px; font-weight: bold; }  
+        .history-item {  
+            display: flex; align-items: center;  
+            padding: 10px 15px; margin: 5px 0; background: white;  
+            border: 1px solid #e0e0e0; border-radius: 5px;  
+            transition: 0.2s; gap: 8px;  
+        }  
+        .history-item:hover { border-color: var(--accent); }  
+        .history-item-name {   
+            font-weight: 500; color: var(--primary);   
+            display:flex; align-items:center; gap:8px;   
+            flex:1; overflow:hidden;   
+            cursor: pointer; flex-direction: column; align-items: flex-start;  
+        }  
+        .history-item-name:hover { color: var(--accent); }  
+        .history-item-title {   
+            overflow:hidden; text-overflow:ellipsis; white-space:nowrap;  
+            width: 100%;  
+        }  
+        .history-item-path {  
+            font-size: 11px; color: #999; font-weight: normal;  
+            overflow:hidden; text-overflow:ellipsis; white-space:nowrap;  
+            width: 100%; font-family: monospace;  
+        }  
+          
+        .history-action-btn {   
+            background: transparent; color: #888; font-size: 13px;   
+            padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px;  
+            cursor: pointer; height: auto; flex-shrink: 0;  
+        }  
+        .history-action-btn:hover { background: #eee; color: #333; }  
+        .history-action-btn.danger:hover { background: #fdecea; color: var(--danger); border-color: var(--danger); }  
+        .history-action-btn.primary { border-color: var(--accent); color: var(--accent); }  
+        .history-action-btn.primary:hover { background: #e3f2fd; }  
+          
+        .path-info-box {  
+            background: #fff9e6; border: 1px solid #ffeebb; padding: 10px 15px;  
+            border-radius: 5px; margin-top: 10px; font-size: 12px; color: #8a6d3b;  
+            max-width: 600px; width: 80%;  
+        }  
+          
+        .hidden { display: none !important; }  
+    </style>  
+</head>  
+<body>  
+  
+<div class="app-container">  
+    <div class="toolbar">  
+        <div class="dir-status">  
+            <span>📁</span>  
+            <span id="dirName">未连接</span>  
+        </div>  
+        <div class="toolbar-actions">  
+            <button class="btn-home" onclick="goHome()" title="返回初始页面">🏠 主页</button>  
+            <button class="btn-search-toggle" onclick="toggleSearchBar()">🔍 搜索</button>  
+            <button class="btn-connect" onclick="selectDirectory()">📂 打开目录</button>  
+        </div>  
+    </div>  
+  
+    <div class="search-bar" id="searchBar">  
+        <input type="text" id="searchInput" placeholder="输入关键词搜索所有分类文件..." oninput="performSearch()">  
+        <button onclick="toggleSearchBar()" class="btn-cancel">关闭</button>  
+    </div>  
+  
+    <div class="tabs-wrapper">  
+        <button class="nav-btn" onclick="scrollTabs(-200)" title="向左滚动">◀</button>  
+        <div class="tabs-scroll-area" id="tabsScrollBox"></div>  
+        <button class="nav-btn" onclick="scrollTabs(200)" title="向右滚动">▶</button>  
+        <button class="add-file-btn" onclick="showNewCategoryModal()" title="新建分类文件">+</button>  
+    </div>  
+  
+    <div class="content-area">  
+        <div id="welcomeOverlay" class="welcome-overlay">  
+            <h2>👋 欢迎使用</h2>  
+            <p>选择一个文件夹开始，或从历史记录中快速打开。</p>  
+            <button class="btn-connect" onclick="selectDirectory()" style="font-size:16px; padding: 12px 20px;">📂 选择新文件夹</button>  
+              
+            <div class="history-list" id="historyList">  
+                <div class="history-list-title">📜 最近打开</div>  
+            </div>  
+              
+            <div class="path-info-box">  
+                💡 <strong>关于"复制路径"</strong>：由于浏览器安全限制，无法自动获取目录的完整路径。  
+                您可以点击"🔗 设置路径"按钮手动记录一次完整路径，之后即可一键复制真实路径。  
+            </div>  
+        </div>  
+  
+        <div class="search-results-area" id="searchResultsArea"></div>  
+  
+        <div class="list-view" id="listView"></div>  
+  
+        <div class="input-area">  
+            <button class="mode-switch" id="modeBtn" onclick="toggleInputMode()">[文] 中➜英</button>  
+            <input type="text" id="mainInput" placeholder="在此输入... (Cmd/Ctrl+V 可快速粘贴新建)" onkeypress="handleEnter(event)">  
+            <button class="btn-paste" onclick="pasteNewItem()" title="粘贴剪贴板内容新建条目 (Cmd/Ctrl+V)">📋 粘贴</button>  
+            <button onclick="addItem()">💾 保存</button>  
+        </div>  
+    </div>  
+  
+    <div id="toast" class="toast"></div>  
+  
+    <div id="newCategoryModal" class="modal-overlay">  
+        <div class="modal-box" style="width:300px;">  
+            <h3>新建分类</h3>  
+            <input type="text" id="newCatInput" placeholder="例如: 学习笔记">  
+            <div class="modal-actions">  
+                <button class="btn-cancel" onclick="closeModal('newCategoryModal')">取消</button>  
+                <button onclick="confirmCreateCategory()">创建</button>  
+            </div>  
+        </div>  
+    </div>  
+  
+    <!-- 设置/编辑路径模态框 -->  
+    <div id="pathModal" class="modal-overlay">  
+        <div class="modal-box" style="width:500px;">  
+            <h3>设置目录完整路径</h3>  
+            <p style="font-size:12px; color:#666; margin:0;">  
+                为目录 <strong id="pathModalDirName" style="color:var(--primary)"></strong> 设置完整的系统路径。  
+                设置后点击"复制路径"即可直接复制完整路径到剪贴板。  
+            </p>  
+              
+            <div style="background:#f0f7ff; padding:10px; border-radius:5px; font-size:12px; color:#555; margin-top:5px;">  
+                <strong>💡 如何获取完整路径：</strong><br>  
+                <strong>Mac：</strong>在 Finder 中右键该文件夹 → 按住 Option → 选择"拷贝xxx的路径名称"<br>  
+                <strong>Windows：</strong>按住 Shift → 右键文件夹 → 选择"复制文件地址"<br>  
+                然后粘贴到下方输入框即可。  
+            </div>  
+              
+            <label style="font-size:12px; color:#666;">完整路径</label>  
+            <input type="text" id="pathInput" placeholder="例如: /Users/your-name/Documents/我的翻译" style="font-family: monospace;">  
+              
+            <div class="modal-actions">  
+                <button class="btn-cancel" onclick="closeModal('pathModal')">取消</button>  
+                <button onclick="savePath()">保存</button>  
+            </div>  
+        </div>  
+    </div>  
+  
+    <div id="renameModal" class="modal-overlay">  
+        <div class="modal-box" style="width:350px;">  
+            <h3>重命名目录</h3>  
+            <p style="font-size:12px; color:#666; margin:0;">  
+                ⚠️ 注意：此操作将尝试重命名实际的文件夹。  
+            </p>  
+            <label style="font-size:12px; color:#666;">当前名称</label>  
+            <input type="text" id="renameOldName" disabled style="background:#f0f0f0;">  
+            <label style="font-size:12px; color:#666;">新名称</label>  
+            <input type="text" id="renameNewName" placeholder="输入新的目录名">  
+            <div class="modal-actions">  
+                <button class="btn-cancel" onclick="closeModal('renameModal')">取消</button>  
+                <button onclick="confirmRenameDirectory()">确认重命名</button>  
+            </div>  
+        </div>  
+    </div>  
+  
+    <div id="editModal" class="modal-overlay">  
+        <div class="modal-box">  
+            <div class="modal-header">  
+                <h3>编辑详情</h3>  
+                <div class="modal-toolbar">  
+                    <button class="btn-font" onclick="setFontSize('normal')">A 小字</button>  
+                    <button class="btn-font" onclick="setFontSize('large')">A+ 大字</button>  
+                </div>  
+            </div>  
+              
+            <label style="font-size:12px; color:#8a6d3b;">备注</label>  
+            <input type="text" id="editRemark" style="background:var(--remark-bg); border-color:var(--remark-border);">  
+  
+            <label style="font-size:12px; color:#666;">原文 (左栏)</label>  
+            <textarea id="editSource" rows="2"></textarea>  
+              
+            <label style="font-size:12px; color:#666;">译文 (右栏)</label>  
+            <textarea id="editTarget" rows="2"></textarea>  
+  
+            <div class="modal-actions">  
+                <button class="btn-cancel" onclick="closeModal('editModal')">取消</button>  
+                <button class="btn-overwrite" onclick="saveEdit('overwrite')">⚠️ 覆盖当前</button>  
+                <button class="btn-new-ver" onclick="saveEdit('new')">History+ 新版本</button>  
+            </div>  
+        </div>  
+    </div>  
+</div>  
+  
+<script>  
+    const SEPARATOR_PART = ' ||| ';  
+    const SEPARATOR_VER = ' |V| ';  
+    const DB_NAME = 'TranslatorProDB';  
+    const STORE_NAME = 'dirHandles';  
+      
+    let dirHandle = null;  
+    let activeFileHandle = null;  
+    let activeFileName = '';  
+    let currentData = [];   
+    let editingIndex = -1;  
+    let inputMode = 'ZH';  
+    let db = null;  
+    let renamingHandle = null;  
+    let pathEditingName = ''; // 当前正在编辑路径的目录名  
+  
+    function showToast(message, type = 'info', duration = 2500) {  
+        const toast = document.getElementById('toast');  
+        toast.textContent = message;  
+        toast.className = 'toast show ' + type;  
+        setTimeout(() => toast.classList.remove('show'), duration);  
+    }  
+  
+    function initDB() {  
+        return new Promise((resolve, reject) => {  
+            const req = indexedDB.open(DB_NAME, 1);  
+            req.onupgradeneeded = e => {  
+                const d = e.target.result;  
+                if (!d.objectStoreNames.contains(STORE_NAME)) {  
+                    d.createObjectStore(STORE_NAME, { keyPath: 'name' });  
+                }  
+            };  
+            req.onsuccess = e => { db = e.target.result; resolve(); };  
+            req.onerror = e => reject(e);  
+        });  
+    }  
+  
+    async function saveHandleToHistory(handle, existingPath = null) {  
+        if (!db) return;  
+        // 保留现有路径（如果有）  
+        const existing = await getHistoryItem(handle.name);  
+        const savedPath = existingPath || (existing ? existing.path : '') || '';  
+          
+        const tx = db.transaction(STORE_NAME, 'readwrite');  
+        tx.objectStore(STORE_NAME).put({   
+            name: handle.name,   
+            handle: handle,   
+            path: savedPath,  
+            timestamp: Date.now()   
+        });  
+    }  
+  
+    async function getHistoryItem(name) {  
+        if (!db) return null;  
+        return new Promise((resolve) => {  
+            const tx = db.transaction(STORE_NAME, 'readonly');  
+            const req = tx.objectStore(STORE_NAME).get(name);  
+            req.onsuccess = () => resolve(req.result);  
+            req.onerror = () => resolve(null);  
+        });  
+    }  
+  
+    async function getAllHistory() {  
+        if (!db) return [];  
+        return new Promise((resolve) => {  
+            const tx = db.transaction(STORE_NAME, 'readonly');  
+            const req = tx.objectStore(STORE_NAME).getAll();  
+            req.onsuccess = () => {  
+                const items = req.result || [];  
+                items.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));  
+                resolve(items);  
+            };  
+            req.onerror = () => resolve([]);  
+        });  
+    }  
+  
+    async function removeHistory(name) {  
+        if (!db) return;  
+        const tx = db.transaction(STORE_NAME, 'readwrite');  
+        tx.objectStore(STORE_NAME).delete(name);  
+        await renderHistoryList();  
+    }  
+  
+    async function renderHistoryList() {  
+        const container = document.getElementById('historyList');  
+        container.innerHTML = '<div class="history-list-title">📜 最近打开</div>';  
+          
+        const history = await getAllHistory();  
+        if (history.length === 0) {  
+            container.innerHTML += '<div style="text-align:center; color:#aaa; padding:10px; font-size:13px;">暂无历史记录</div>';  
+            return;  
+        }  
+        history.forEach(item => {  
+            const safeName = escapeHtml(item.name, true);  
+            const hasPath = !!item.path;  
+            const div = document.createElement('div');  
+            div.className = 'history-item';  
+              
+            const pathDisplay = hasPath   
+                ? `<span class="history-item-path" title="${escapeHtml(item.path)}">📍 ${escapeHtml(item.path)}</span>`  
+                : `<span class="history-item-path" style="color:#ccc;">⚠️ 未设置完整路径</span>`;  
+              
+            const pathBtnLabel = hasPath ? '🔗 修改路径' : '🔗 设置路径';  
+              
+            div.innerHTML = `  
+                <div class="history-item-name" onclick="openFromHistory('${safeName}')" title="点击打开">  
+                    <span class="history-item-title">📁 ${escapeHtml(item.name)}</span>  
+                    ${pathDisplay}  
+                </div>  
+                <button class="history-action-btn ${hasPath ? 'primary' : ''}" onclick="copyFullPath('${safeName}')" title="复制完整系统路径">📋 复制路径</button>  
+                <button class="history-action-btn" onclick="openPathModal('${safeName}')" title="设置或修改完整路径">${pathBtnLabel}</button>  
+                <button class="history-action-btn" onclick="openRenameModal('${safeName}')" title="重命名该目录">✏️ 重命名</button>  
+                <button class="history-action-btn danger" onclick="removeHistory('${safeName}')" title="从历史记录中移除">× 移除</button>  
+            `;  
+            container.appendChild(div);  
+        });  
+    }  
+  
+    // ======================================================  
+    // 路径管理功能  
+    // ======================================================  
+    async function openPathModal(name) {  
+        pathEditingName = name;  
+        const item = await getHistoryItem(name);  
+          
+        document.getElementById('pathModalDirName').textContent = name;  
+        document.getElementById('pathInput').value = (item && item.path) ? item.path : '';  
+        document.getElementById('pathModal').classList.add('show');  
+        setTimeout(() => document.getElementById('pathInput').focus(), 100);  
+    }  
+  
+    async function savePath() {  
+        let path = document.getElementById('pathInput').value.trim();  
+        if (!pathEditingName) return;  
+          
+        // 移除路径尾部的斜杠（统一格式）  
+        path = path.replace(/[\/\\]$/, '');  
+          
+        const item = await getHistoryItem(pathEditingName);  
+        if (!item) {  
+            showToast('记录不存在', 'error');  
+            return;  
+        }  
+          
+        // 简单校验路径格式  
+        if (path && !path.match(/^([\/~]|[a-zA-Z]:[\\\/]|\\\\)/)) {  
+            if (!confirm('路径格式似乎不标准（通常以 / 或 C:\\ 开头），确定保存吗？')) {  
+                return;  
+            }  
+        }  
+          
+        // 验证路径末尾的目录名是否与记录名一致（友好提示）  
+        if (path) {  
+            const lastPart = path.split(/[\/\\]/).pop();  
+            if (lastPart !== pathEditingName) {  
+                if (!confirm(`路径末尾的目录名 "${lastPart}" 与记录名 "${pathEditingName}" 不一致。确定保存吗？`)) {  
+                    return;  
+                }  
+            }  
+        }  
+          
+        // 保存到 DB  
+        const tx = db.transaction(STORE_NAME, 'readwrite');  
+        tx.objectStore(STORE_NAME).put({   
+            ...item,   
+            path: path,  
+            timestamp: item.timestamp // 保持原时间戳，不影响排序  
+        });  
+          
+        closeModal('pathModal');  
+        await renderHistoryList();  
+          
+        if (path) {  
+            showToast('路径已保存 ✓', 'success');  
+        } else {  
+            showToast('路径已清除', 'info');  
+        }  
+    }  
+  
+    // 复制完整路径  
+    async function copyFullPath(name) {  
+        const item = await getHistoryItem(name);  
+        if (!item) {  
+            showToast('记录不存在', 'error');  
+            return;  
+        }  
+          
+        if (!item.path) {  
+            // 没有设置路径，引导用户设置  
+            showToast('未设置路径，请先点击"🔗 设置路径"', 'error', 3500);  
+            setTimeout(() => openPathModal(name), 500);  
+            return;  
+        }  
+          
+        try {  
+            await navigator.clipboard.writeText(item.path);  
+            showToast(`路径已复制: ${item.path}`, 'success', 2500);  
+        } catch (err) {  
+            showToast('复制失败: ' + err.message, 'error');  
+        }  
+    }  
+  
+    async function openRenameModal(name) {  
+        const item = await getHistoryItem(name);  
+        if (!item) return;  
+          
+        renamingHandle = item.handle;  
+        document.getElementById('renameOldName').value = name;  
+        document.getElementById('renameNewName').value = name;  
+        document.getElementById('renameModal').classList.add('show');  
+        setTimeout(() => document.getElementById('renameNewName').focus(), 100);  
+    }  
+  
+    async function confirmRenameDirectory() {  
+        const newName = document.getElementById('renameNewName').value.trim();  
+        const oldName = document.getElementById('renameOldName').value;  
+          
+        if (!newName || newName === oldName) {  
+            closeModal('renameModal');  
+            return;  
+        }  
+          
+        if (!renamingHandle) {  
+            showToast('句柄丢失，请重试', 'error');  
+            return;  
+        }  
+  
+        try {  
+            if ((await renamingHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') {  
+                if ((await renamingHandle.requestPermission({ mode: 'readwrite' })) !== 'granted') {  
+                    return showToast('用户拒绝了权限', 'error');  
+                }  
+            }  
+  
+            if (typeof renamingHandle.move === 'function') {  
+                // 获取旧路径信息以便更新  
+                const oldItem = await getHistoryItem(oldName);  
+                let newPath = '';  
+                if (oldItem && oldItem.path) {  
+                    // 尝试更新路径中的末尾目录名  
+                    const separator = oldItem.path.includes('\\') ? '\\' : '/';  
+                    const parts = oldItem.path.split(separator);  
+                    parts[parts.length - 1] = newName;  
+                    newPath = parts.join(separator);  
+                }  
+                  
+                await renamingHandle.move(newName);  
+                await removeHistory(oldName);  
+                await saveHandleToHistory(renamingHandle, newPath);  
+                await renderHistoryList();  
+                closeModal('renameModal');  
+                showToast(`已重命名为"${newName}"`, 'success');  
+            } else {  
+                showToast('当前浏览器不支持直接重命名，请手动在系统中重命名', 'error', 5000);  
+                closeModal('renameModal');  
+            }  
+        } catch (err) {  
+            console.error(err);  
+            showToast('重命名失败: ' + err.message, 'error', 4000);  
+        } finally {  
+            renamingHandle = null;  
+        }  
+    }  
+  
+    async function openFromHistory(name) {  
+        const item = await getHistoryItem(name);  
+        if (!item || !item.handle) return alert('记录损坏，请手动重新打开');  
+          
+        try {  
+            if ((await item.handle.queryPermission({ mode: 'readwrite' })) !== 'granted') {  
+                if ((await item.handle.requestPermission({ mode: 'readwrite' })) !== 'granted') {  
+                    return alert('用户拒绝了权限');  
+                }  
+            }  
+            await item.handle.values().next();  
+              
+            dirHandle = item.handle;  
+            document.getElementById('dirName').textContent = dirHandle.name;  
+            document.getElementById('welcomeOverlay').classList.add('hidden');  
+              
+            await saveHandleToHistory(dirHandle); // 更新时间戳，保留已有路径  
+            await refreshTabs();  
+        } catch (err) {  
+            console.error(err);  
+            alert('无法访问该目录，可能已被移动或删除。将从历史记录中移除。');  
+            await removeHistory(name);  
+        }  
+    }  
+  
+    async function goHome() {  
+        dirHandle = null;  
+        activeFileHandle = null;  
+        activeFileName = '';  
+        currentData = [];  
+          
+        document.getElementById('dirName').textContent = '未连接';  
+        document.getElementById('tabsScrollBox').innerHTML = '';  
+        document.getElementById('listView').innerHTML = '';  
+          
+        const bar = document.getElementById('searchBar');  
+        const results = document.getElementById('searchResultsArea');  
+        bar.classList.remove('show');  
+        results.classList.remove('show');  
+        document.getElementById('searchInput').value = '';  
+        document.getElementById('listView').style.display = 'flex';  
+          
+        document.getElementById('welcomeOverlay').classList.remove('hidden');  
+        await renderHistoryList();  
+    }  
+  
+    async function selectDirectory() {  
+        try {  
+            dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });  
+            document.getElementById('dirName').textContent = dirHandle.name;  
+            document.getElementById('welcomeOverlay').classList.add('hidden');  
+            await saveHandleToHistory(dirHandle);  
+            await refreshTabs();  
+        } catch (err) { console.error(err); }  
+    }  
+  
+    async function verifyPermission(fileHandle, readWrite) {  
+        const options = {};  
+        if (readWrite) options.mode = 'readwrite';  
+        if ((await fileHandle.queryPermission(options)) === 'granted') return true;  
+        if ((await fileHandle.requestPermission(options)) === 'granted') return true;  
+        return false;  
+    }  
+  
+    async function refreshTabs() {  
+        const container = document.getElementById('tabsScrollBox');  
+        container.innerHTML = '';  
+        let firstHandle = null;  
+        let foundActive = false;  
+  
+        for await (const entry of dirHandle.values()) {  
+            if (entry.kind === 'file' && entry.name.endsWith('.txt')) {  
+                const tab = document.createElement('div');  
+                tab.className = 'tab';  
+                tab.textContent = entry.name.slice(0, -4);  
+                if (entry.name === activeFileName) {  
+                    tab.classList.add('active');  
+                    activeFileHandle = entry;  
+                    foundActive = true;  
+                }  
+                tab.onclick = () => switchTab(entry);  
+                container.appendChild(tab);  
+                if (!firstHandle) firstHandle = entry;  
+            }  
+        }  
+          
+        if (!foundActive && firstHandle) switchTab(firstHandle);  
+        else if (!firstHandle) {  
+            document.getElementById('listView').innerHTML = '<div style="text-align:center; color:#999; margin-top:50px;">暂无分类，请点击右侧 + 号创建</div>';  
+            activeFileHandle = null;  
+        }  
+    }  
+  
+    function scrollTabs(amount) {  
+        document.getElementById('tabsScrollBox').scrollLeft += amount;  
+    }  
+  
+    async function switchTab(fileHandle) {  
+        document.getElementById('searchResultsArea').classList.remove('show');  
+        document.getElementById('listView').style.display = 'flex';  
+  
+        activeFileName = fileHandle.name;  
+        activeFileHandle = fileHandle;  
+          
+        document.querySelectorAll('.tab').forEach(t => {  
+            if (t.textContent === activeFileName.slice(0, -4)) {  
+                t.classList.add('active');  
+                t.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });  
+            } else {  
+                t.classList.remove('active');  
+            }  
+        });  
+        await loadContent();  
+    }  
+  
+    function showNewCategoryModal() {  
+        if (!dirHandle) return alert('请先连接目录');  
+        document.getElementById('newCategoryModal').classList.add('show');  
+        document.getElementById('newCatInput').focus();  
+    }  
+      
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }  
+  
+    async function confirmCreateCategory() {  
+        const input = document.getElementById('newCatInput');  
+        let name = input.value.trim();  
+        if (!name) return;  
+        const fileName = name.endsWith('.txt') ? name : name + '.txt';  
+        try {  
+            const newFileHandle = await dirHandle.getFileHandle(fileName, { create: true });  
+            closeModal('newCategoryModal');  
+            input.value = '';  
+            await refreshTabs();  
+            switchTab(newFileHandle);  
+        } catch (err) { alert('创建失败: ' + err.message); }  
+    }  
+  
+    function parseLineToItem(line) {  
+        const rawVersions = line.split(SEPARATOR_VER);  
+        const parsedVersions = rawVersions.map(v => {  
+            const parts = v.split(SEPARATOR_PART);  
+            if (parts.length === 3) {  
+                return { remark: parts[0], source: parts[1], target: parts[2] };  
+            } else {  
+                return { remark: '', source: parts[0] || '', target: parts[1] || '' };  
+            }  
+        });  
+        return { versions: parsedVersions, activeIdx: parsedVersions.length - 1 };  
+    }  
+      
+    async function loadContent() {  
+        if (!activeFileHandle) return;  
+        try {  
+            const file = await activeFileHandle.getFile();  
+            const text = await file.text();  
+            currentData = text.split('\n').filter(l => l.trim() !== '').map(parseLineToItem);  
+            renderList();  
+        } catch (err) { console.error("读取失败", err); }  
+    }  
+  
+    async function saveToFile() {  
+        if (!activeFileHandle) return;  
+        if (!(await verifyPermission(activeFileHandle, true))) return;  
+        const content = currentData.map(item => {  
+            return item.versions.map(v =>   
+                `${v.remark}${SEPARATOR_PART}${v.source}${SEPARATOR_PART}${v.target}`  
+            ).join(SEPARATOR_VER);  
+        }).join('\n');  
+        try {  
+            const writable = await activeFileHandle.createWritable();  
+            await writable.write(content);  
+            await writable.close();  
+        } catch (err) { alert('保存失败: ' + err.message); }  
+    }  
+  
+    function toggleSearchBar() {  
+        const bar = document.getElementById('searchBar');  
+        const results = document.getElementById('searchResultsArea');  
+        const listView = document.getElementById('listView');  
+          
+        if (bar.classList.contains('show')) {  
+            bar.classList.remove('show');  
+            results.classList.remove('show');  
+            listView.style.display = 'flex';  
+            document.getElementById('searchInput').value = '';  
+        } else {  
+            if (!dirHandle) return alert('请先连接目录');  
+            bar.classList.add('show');  
+            results.classList.add('show');  
+            listView.style.display = 'none';  
+            results.innerHTML = '<div style="text-align:center; color:#999;">请输入关键词开始搜索...</div>';  
+            document.getElementById('searchInput').focus();  
+        }  
+    }  
+  
+    let searchTimer = null;  
+    function performSearch() {  
+        clearTimeout(searchTimer);  
+        searchTimer = setTimeout(doSearch, 300);  
+    }  
+  
+    async function doSearch() {  
+        const keyword = document.getElementById('searchInput').value.trim().toLowerCase();  
+        const resultsDiv = document.getElementById('searchResultsArea');  
+          
+        if (!keyword) {  
+            resultsDiv.innerHTML = '<div style="text-align:center; color:#999;">请输入关键词...</div>';  
+            return;  
+        }  
+  
+        resultsDiv.innerHTML = '<div style="text-align:center; color:#999;">搜索中...</div>';  
+        const allResults = [];  
+  
+        for await (const entry of dirHandle.values()) {  
+            if (entry.kind === 'file' && entry.name.endsWith('.txt')) {  
+                try {  
+                    const file = await entry.getFile();  
+                    const text = await file.text();  
+                    const lines = text.split('\n').filter(l => l.trim() !== '');  
+                      
+                    lines.forEach((line, idx) => {  
+                        const item = parseLineToItem(line);  
+                        item.versions.forEach((ver, verIdx) => {  
+                            const combined = `${ver.remark} ${ver.source} ${ver.target}`.toLowerCase();  
+                            if (combined.includes(keyword)) {  
+                                allResults.push({  
+                                    fileName: entry.name, fileHandle: entry,  
+                                    lineIdx: idx, ver: ver, verIdx: verIdx,  
+                                    totalVer: item.versions.length  
+                                });  
+                            }  
+                        });  
+                    });  
+                } catch(e) { console.warn('跳过文件:', entry.name); }  
+            }  
+        }  
+        renderSearchResults(allResults, keyword);  
+    }  
+  
+    function renderSearchResults(results, keyword) {  
+        const resultsDiv = document.getElementById('searchResultsArea');  
+        if (results.length === 0) {  
+            resultsDiv.innerHTML = '<div style="text-align:center; color:#999;">未找到相关内容</div>';  
+            return;  
+        }  
+        resultsDiv.innerHTML = `<div style="color:#666; padding:5px; font-size:13px;">共找到 ${results.length} 条结果</div>`;  
+          
+        results.forEach(r => {  
+            const div = document.createElement('div');  
+            div.className = 'search-result-item';  
+            div.onclick = () => jumpToResult(r);  
+              
+            const highlight = (text) => {  
+                if (!text) return '';  
+                const safe = escapeHtml(text);  
+                const regex = new RegExp(escapeRegex(keyword), 'gi');  
+                return safe.replace(regex, m => `<mark>${m}</mark>`);  
+            };  
+            const verInfo = r.totalVer > 1 ? ` (版本 ${r.verIdx+1}/${r.totalVer})` : '';  
+  
+            div.innerHTML = `  
+                <div class="result-meta">  
+                    <span class="result-cat">📁 ${escapeHtml(r.fileName.slice(0, -4))}</span>  
+                    ${verInfo}  
+                    ${r.ver.remark ? ' · 📌 ' + highlight(r.ver.remark) : ''}  
+                </div>  
+                <div class="result-text">  
+                    <strong>原:</strong> ${highlight(r.ver.source)}<br>  
+                    <strong style="color:var(--accent);">译:</strong> ${highlight(r.ver.target || '(无译文)')}  
+                </div>  
+            `;  
+            resultsDiv.appendChild(div);  
+        });  
+    }  
+  
+    function escapeRegex(str) { return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }  
+  
+    async function jumpToResult(result) {  
+        toggleSearchBar();  
+        await switchTab(result.fileHandle);  
+        setTimeout(() => {  
+            const cards = document.querySelectorAll('.item-card');  
+            if (cards[result.lineIdx]) {  
+                cards[result.lineIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });  
+                cards[result.lineIdx].style.transition = 'background 0.5s';  
+                cards[result.lineIdx].style.background = '#fff3cd';  
+                setTimeout(() => cards[result.lineIdx].style.background = 'white', 2000);  
+                const item = currentData[result.lineIdx];  
+                if (item && item.versions.length > 1) {  
+                    item.activeIdx = result.verIdx;  
+                    renderList();  
+                }  
+            }  
+        }, 200);  
+    }  
+  
+    function toggleInputMode() {  
+        const btn = document.getElementById('modeBtn');  
+        const input = document.getElementById('mainInput');  
+        if (inputMode === 'ZH') {  
+            inputMode = 'EN';  
+            btn.innerHTML = '[A] 英➜中';  
+            btn.style.background = '#e67e22';  
+            input.placeholder = '在此输入英文... (Cmd/Ctrl+V 快速粘贴)';  
+        } else {  
+            inputMode = 'ZH';  
+            btn.innerHTML = '[文] 中➜英';  
+            btn.style.background = '#607d8b';  
+            input.placeholder = '在此输入中文... (Cmd/Ctrl+V 快速粘贴)';  
+        }  
+    }  
+  
+    function renderList() {  
+        const container = document.getElementById('listView');  
+        container.innerHTML = '';  
+        currentData.forEach((item, index) => {  
+            const currentVer = item.versions[item.activeIdx];  
+            const card = document.createElement('div');  
+            card.className = 'item-card';  
+            card.dataset.index = index;  
+  
+            const remarkPart = `<div class="col-remark" title="点击编辑备注" onclick="openEditModal(${index})">${escapeHtml(currentVer.remark)}</div>`;  
+            const sourcePart = `  
+                <div class="text-bubble source" title="点击编辑" onclick="openEditModal(${index})">${escapeHtml(currentVer.source)}</div>  
+                <button class="action-btn" onclick="copyText('${escapeHtml(currentVer.source, true)}')">📋</button>  
+            `;  
+            let midPart = !currentVer.target   
+                ? `<button class="action-btn translate-btn" onclick="translateItem(${index})" title="点击翻译">🌐 ➜</button>`  
+                : `<button class="action-btn translate-btn" onclick="translateItem(${index})" title="重新翻译" style="color:#b0bec5; font-size:16px;">↻</button>`;  
+              
+            const targetPart = currentVer.target ? `  
+                <div class="text-bubble target" title="点击编辑" onclick="openEditModal(${index})">${escapeHtml(currentVer.target)}</div>  
+                <button class="action-btn" onclick="copyText('${escapeHtml(currentVer.target, true)}')">📋</button>  
+            ` : `<div style="flex:1"></div>`;  
+              
+            const delBtn = `<button class="action-btn delete-btn" onclick="deleteItem(${index})">×</button>`;  
+            let versionBar = '';  
+            if (item.versions.length > 1) {  
+                versionBar = `  
+                    <div class="version-bar">  
+                        <button class="ver-btn" onclick="changeVersion(${index}, -1)" ${item.activeIdx === 0 ? 'disabled' : ''}>◄</button>  
+                        <span>v${item.activeIdx + 1} / ${item.versions.length}</span>  
+                        <button class="ver-btn" onclick="changeVersion(${index}, 1)" ${item.activeIdx === item.versions.length - 1 ? 'disabled' : ''}>►</button>  
+                    </div>`;  
+            }  
+            card.innerHTML = `  
+                <div class="card-main">  
+                    ${remarkPart}  
+                    <div class="col-text">${sourcePart}</div>  
+                    ${midPart}  
+                    <div class="col-text" style="background:#f4f9ff; border-color:#d1e8ff;">${targetPart}</div>  
+                    ${delBtn}  
+                </div>  
+                ${versionBar}`;  
+            container.appendChild(card);  
+        });  
+    }  
+  
+    function openEditModal(index) {  
+        editingIndex = index;  
+        const item = currentData[index];  
+        const ver = item.versions[item.activeIdx];  
+        document.getElementById('editRemark').value = ver.remark || '';  
+        document.getElementById('editSource').value = ver.source || '';  
+        document.getElementById('editTarget').value = ver.target || '';  
+        setFontSize('normal');  
+        document.getElementById('editModal').classList.add('show');  
+    }  
+  
+    function setFontSize(size) {  
+        const s = document.getElementById('editSource');  
+        const t = document.getElementById('editTarget');  
+        if (size === 'large') { s.classList.add('large-text'); t.classList.add('large-text'); }  
+        else { s.classList.remove('large-text'); t.classList.remove('large-text'); }  
+    }  
+  
+    async function saveEdit(mode) {  
+        const newRem = document.getElementById('editRemark').value.trim();  
+        const newSrc = document.getElementById('editSource').value.trim();  
+        const newTgt = document.getElementById('editTarget').value.trim();  
+        if (editingIndex === -1) return;  
+        const item = currentData[editingIndex];  
+        const newData = { remark: newRem, source: newSrc, target: newTgt };  
+        if (mode === 'overwrite') item.versions[item.activeIdx] = newData;  
+        else if (mode === 'new') {  
+            item.versions.push(newData);  
+            item.activeIdx = item.versions.length - 1;  
+        }  
+        closeModal('editModal');  
+        renderList();  
+        await saveToFile();  
+    }  
+  
+    function changeVersion(index, direction) {  
+        const item = currentData[index];  
+        const newIdx = item.activeIdx + direction;  
+        if (newIdx >= 0 && newIdx < item.versions.length) {  
+            item.activeIdx = newIdx;  
+            renderList();  
+        }  
+    }  
+  
+    function handleEnter(e) { if (e.key === 'Enter') addItem(); }  
+  
+    async function addItem() {  
+        const input = document.getElementById('mainInput');  
+        const text = input.value.trim();  
+        if (!text) return;  
+        if (!activeFileHandle) return alert('请先选择分类');  
+        currentData.push({ versions: [{ remark: '', source: text, target: '' }], activeIdx: 0 });  
+        input.value = '';  
+        renderList();  
+        document.getElementById('listView').scrollTop = document.getElementById('listView').scrollHeight;  
+        await saveToFile();  
+    }  
+  
+    async function deleteItem(index) {  
+        if (confirm('确定删除此条记录？')) {  
+            currentData.splice(index, 1);  
+            renderList();  
+            await saveToFile();  
+        }  
+    }  
+  
+    async function pasteNewItem() {  
+        if (!activeFileHandle) {  
+            showToast('请先选择一个分类', 'error');  
+            return;  
+        }  
+          
+        try {  
+            const text = await navigator.clipboard.readText();  
+            if (!text || !text.trim()) {  
+                showToast('剪贴板为空', 'error');  
+                return;  
+            }  
+              
+            currentData.push({   
+                versions: [{ remark: '', source: text.trim(), target: '' }],   
+                activeIdx: 0   
+            });  
+            renderList();  
+              
+            const listView = document.getElementById('listView');  
+            listView.scrollTop = listView.scrollHeight;  
+              
+            setTimeout(() => {  
+                const cards = document.querySelectorAll('.item-card');  
+                const lastCard = cards[cards.length - 1];  
+                if (lastCard) {  
+                    lastCard.style.transition = 'background 0.5s';  
+                    lastCard.style.background = '#d4edda';  
+                    setTimeout(() => lastCard.style.background = 'white', 1500);  
+                }  
+            }, 100);  
+              
+            await saveToFile();  
+              
+            const preview = text.trim().substring(0, 30) + (text.length > 30 ? '...' : '');  
+            showToast(`已粘贴新条目: "${preview}"`, 'success', 2000);  
+        } catch (err) {  
+            console.error(err);  
+            if (err.name === 'NotAllowedError') {  
+                showToast('需要剪贴板权限，请允许浏览器访问剪贴板', 'error', 4000);  
+            } else {  
+                showToast('读取剪贴板失败', 'error');  
+            }  
+        }  
+    }  
+  
+    document.addEventListener('keydown', async (e) => {  
+        const isPasteShortcut = (e.metaKey || e.ctrlKey) && e.key === 'v';  
+          
+        if (isPasteShortcut) {  
+            const activeEl = document.activeElement;  
+            const isInInput = activeEl && (  
+                activeEl.tagName === 'INPUT' ||   
+                activeEl.tagName === 'TEXTAREA' ||  
+                activeEl.isContentEditable  
+            );  
+              
+            if (isInInput) return;  
+              
+            if (activeFileHandle) {  
+                e.preventDefault();  
+                await pasteNewItem();  
+            }  
+        }  
+    });  
+  
+    async function translateItem(index) {  
+        const item = currentData[index];  
+        const curVer = item.versions[item.activeIdx];  
+        const text = curVer.source;  
+          
+        if (!text || !text.trim()) {  
+            showToast('原文为空，无法翻译', 'error');  
+            return;  
+        }  
+  
+        const originalTarget = curVer.target;  
+        const card = document.querySelector(`.item-card[data-index="${index}"]`);  
+        const btn = card ? card.querySelector('.translate-btn') : null;  
+        if (btn) {  
+            btn.classList.add('translating');  
+            btn.textContent = '⏳';  
+        }  
+          
+        const isEnglishLike = /^[a-zA-Z]/.test(text.trim());  
+        const pair = isEnglishLike ? 'en|zh' : 'zh|en';  
+          
+        let translationResult = null;  
+        let errorMsg = '';  
+  
+        try {  
+            const controller = new AbortController();  
+            const timeoutId = setTimeout(() => controller.abort(), 10000);  
+              
+            const res = await fetch(  
+                `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`,  
+                { signal: controller.signal }  
+            );  
+            clearTimeout(timeoutId);  
+              
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);  
+              
+            const json = await res.json();  
+              
+            if (json.responseStatus !== 200 && json.responseStatus !== '200') {  
+                throw new Error(json.responseDetails || '翻译服务返回错误');  
+            }  
+              
+            const translated = json.responseData && json.responseData.translatedText;  
+            if (!translated || typeof translated !== 'string') throw new Error('翻译内容为空');  
+              
+            const upperTxt = translated.toUpperCase();  
+            if (upperTxt.includes('MYMEMORY WARNING') ||   
+                (upperTxt.includes('PLEASE') && upperTxt.includes('QUOTA')) ||  
+                upperTxt.includes('INVALID')) {  
+                throw new Error('翻译配额已用尽或请求无效');  
+            }  
+              
+            translationResult = translated;  
+        } catch (e) {  
+            if (e.name === 'AbortError') errorMsg = '翻译超时，请检查网络';  
+            else if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {  
+                errorMsg = '无法连接网络，请检查网络后重试';  
+            } else errorMsg = '翻译失败: ' + e.message;  
+        } finally {  
+            if (btn) {  
+                btn.classList.remove('translating');  
+                btn.textContent = originalTarget ? '↻' : '🌐';  
+            }  
+        }  
+  
+        if (translationResult) {  
+            curVer.target = translationResult;  
+            renderList();  
+            await saveToFile();  
+            showToast('翻译成功 ✓', 'success', 1500);  
+        } else {  
+            showToast(errorMsg || '翻译失败，原内容已保留', 'error', 3000);  
+            renderList();  
+        }  
+    }  
+  
+    function copyText(text) {   
+        navigator.clipboard.writeText(text);  
+        showToast('已复制 ✓', 'success', 1000);  
+    }  
+      
+    function escapeHtml(text, forAttr = false) {  
+        if (!text) return "";  
+        let map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };  
+        let res = text.replace(/[&<>"']/g, m => map[m]);  
+        return forAttr ? res.replace(/\\/g, '\\\\').replace(/'/g, "\\'") : res;  
+    }  
+  
+    window.addEventListener('DOMContentLoaded', async () => {  
+        try {  
+            await initDB();  
+            await renderHistoryList();  
+        } catch(e) { console.error('DB 初始化失败', e); }  
+    });  
+</script>  
+  
+</body>  
+</html>  
